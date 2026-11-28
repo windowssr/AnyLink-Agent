@@ -80,6 +80,8 @@ focus 使用已观察到的准确 app / window ID 聚焦，并检查聚焦结果
 
 Peekaboo 4.9.10 的只读 `bridge status` 诊断握手固定为 1 秒，繁忙时可能短暂超时。产品仅对这一明确诊断超时最多探测 5 次，之后仍需通过固定 socket、版本、源提交和权限核对；信任失败、主机不匹配和任何输入动作都不自动重试。持续失败报告握手问题，不误导用户重新授权。依据：[固定版本诊断源码](https://github.com/openclaw/Peekaboo/blob/fa2f76ed24ea8bc76e0f000124c909e96db3e29d/Apps/CLI/Sources/PeekabooCLI/Commands/Core/BridgeCommand%2BDiagnostics.swift)。
 
+本机 OpenClaw 的 LaunchAgent 使用 `ProcessType=Interactive`。macOS 默认的 Standard 分类会限制作业及子进程的 CPU / I/O，曾复现独立 CLI 检查成功、后台 OpenClaw 检查持续超过 1 秒诊断预算；签名校验是采样中可见的耗时路径。更新服务定义后必须 bootout / bootstrap，不能仅重启旧的注册任务。握手失败状态会保留底层错误码、错误信息和固定 socket，便于区分超时与其他连接错误。
+
 ## 数据和云端
 
 - `data/mac/control/control.json`：本机开关，0600。

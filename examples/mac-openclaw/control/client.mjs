@@ -111,7 +111,7 @@ export async function controlStatus(root=projectRoot,query=peek){
       }
     }
     const selected=bridge.data?.selected;
-    if(!bridge.success||!selected||selected.source==='local')return {enabled:true,ready:false,summary:bridge.error?.code==='BRIDGE_UNAVAILABLE'?'控制主机握手暂未完成，尚未派发操作。请稍后刷新；持续失败时在本机重新打开 Peekaboo。':'已启用，等待 Peekaboo 本机控制主机启动。请定位授权应用并打开。'};
+    if(!bridge.success||!selected||selected.source==='local')return {enabled:true,ready:false,summary:bridge.error?.code==='BRIDGE_UNAVAILABLE'?'控制主机握手暂未完成，尚未派发操作。请稍后刷新；持续失败时在本机重新打开 Peekaboo。':'已启用，等待 Peekaboo 本机控制主机启动。请定位授权应用并打开。',diagnostic:{code:bridge.error?.code??'REMOTE_HOST_NOT_SELECTED',message:bridge.error?.message??'No remote control host was selected.',socket:bridgeSocket}};
     const socket=selected.socketPath??selected.socket_path;
     if(socket!==bridgeSocket)return {enabled:true,ready:false,summary:'控制主机与配置不符，已拒绝自动切换。请重启 AnyLink 的 Peekaboo 组件。'};
     const lock=JSON.parse(fs.readFileSync(path.join(root,'examples/mac-openclaw/control/versions.json'),'utf8'));

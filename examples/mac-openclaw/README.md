@@ -52,6 +52,8 @@ chmod 600 ~/Library/LaunchAgents/com.anylink.openclaw.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.anylink.openclaw.plist
 ```
 
+生成的服务使用 `ProcessType=Interactive`，用于聊天、语音和电脑控制的即时请求，避免默认后台 CPU / I/O 限制拖慢 Peekaboo 的短时握手。已有安装更新 LaunchAgent 定义时，需要先用下文的“临时暂停”命令卸载服务，再重新执行本节；单独 `kickstart` 不会重新加载 plist 定义。
+
 ### 5. 可选：安装桌面伴侣与语音组件
 ```bash
 npm run desktop:control:install      # 可选：Mac 桌面控制工具

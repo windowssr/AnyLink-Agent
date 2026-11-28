@@ -26,6 +26,11 @@ test('only bounded read-only diagnostic timeouts retry, with identity and permis
   assert.equal(status.ready,true);assert.equal(probes,3);assert.deepEqual(operations,['bridge status','bridge status','bridge status','permissions status']);
   let attempts=0;assert.equal((await controlStatus(root,async()=>{attempts++;return timeout;})).ready,false);assert.equal(attempts,5);
 }));
+test('failed status preserves the bridge error for diagnosing the live host',()=>fixture(async root=>{
+  const status=await controlStatus(root,async()=>timeout);
+  assert.equal(status.ready,false);
+  assert.deepEqual(status.diagnostic,{...timeout.error,socket:bridgeSocket});
+}));
 test('wrong host identity and explicit trust failures never fall back or retry',()=>fixture(async root=>{
   let calls=0;const wrong={success:true,data:{selected:{...host.data.selected,socketPath:'/tmp/other-host.sock'}}};
   assert.equal((await controlStatus(root,async()=>{calls++;return wrong;})).ready,false);assert.equal(calls,1);
