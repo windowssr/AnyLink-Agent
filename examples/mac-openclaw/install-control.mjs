@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {paths} from './configure.mjs';
+import {controlLockExecutable} from './control/native.mjs';
 
 if(process.platform!=='darwin')throw new Error('Mac computer control requires macOS.');
 const lock=JSON.parse(fs.readFileSync(path.join(paths.root,'examples/mac-openclaw/control/versions.json'),'utf8'));
@@ -35,6 +36,13 @@ for(const target of [app,binary]){
   execFileSync('/usr/bin/codesign',['--verify','--deep','--strict',target],{stdio:'inherit'});
   const info=spawnSync('/usr/bin/codesign',['-dv','--verbose=4',target],{encoding:'utf8'}).stderr;
   if(!lock.allowedTeams.some(team=>info.includes(`TeamIdentifier=${team}`)))throw new Error('Unexpected Peekaboo signing team.');
+  if(target===binary&&(digest(binary)!==cli.binarySha256||!info.includes(`CDHash=${cli.codeSignatureHash}`)))throw new Error('Unexpected Peekaboo client executable.');
+  if(target===app){
+    const metadata=JSON.parse(execFileSync('/usr/bin/plutil',['-convert','json','-o','-',path.join(app,'Contents/Info.plist')],{encoding:'utf8'}));
+    const hash=info.match(/^CDHash=(\w+)$/m)?.[1];
+    if(metadata.CFBundleIdentifier!=='boo.peekaboo.mac'||metadata.CFBundleShortVersionString!==lock.version||metadata.PeekabooSourceCommit!==lock.sourceCommit||!Object.values(lock.application.codeSignatureHashes??{}).includes(hash))throw new Error('Unexpected Peekaboo host build.');
+  }
 }
 fs.writeFileSync(path.join(base,'runtime.json'),JSON.stringify({version:lock.version,app,binary},null,2)+'\n',{mode:0o600});
+controlLockExecutable();
 console.log(`Verified signed Peekaboo ${lock.version}; no macOS permissions were changed.`);

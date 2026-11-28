@@ -7,7 +7,9 @@ final class MacControlCoordinator: NSObject {
     private var panel: NSPanel?
     private let information = NSTextField(wrappingLabelWithString: "正在检查本机控制组件…")
     private var busy = false
+    private var hostBusy = false
     private var refreshTimer: Timer?
+    private var wakeObserver: NSObjectProtocol?
 
     init(root: URL) {
         self.root = root
@@ -15,7 +17,12 @@ final class MacControlCoordinator: NSObject {
         super.init()
         if !FileManager.default.fileExists(atPath: state.path) { setEnabled(false) }
         if isEnabled { startHost() }
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.async { self?.startHost(); self?.refreshStatus() }
+        }
     }
+
+    deinit { if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) } }
 
     private var isEnabled: Bool {
         guard let data = try? Data(contentsOf: state), let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
@@ -56,7 +63,9 @@ final class MacControlCoordinator: NSObject {
             information.setAccessibilityIdentifier("anylink.computer-status")
             let enable = NSButton(title: "启用电脑控制", target: self, action: #selector(enableControl)); enable.bezelStyle = .rounded
             let stop = NSButton(title: "停止电脑控制", target: self, action: #selector(stopControl)); stop.bezelStyle = .rounded
-            let controls = NSStackView(views: [enable, stop]); controls.spacing = 12
+            let reconnect = NSButton(title: "重新连接", target: self, action: #selector(reconnectControl)); reconnect.bezelStyle = .rounded
+            reconnect.toolTip = "检查目标软件后重新连接；不会重复之前的点击或输入。"
+            let controls = NSStackView(views: [enable, stop, reconnect]); controls.spacing = 12
             let accessibility = NSButton(title: "辅助功能设置", target: self, action: #selector(openAccessibility)); accessibility.bezelStyle = .rounded
             let screen = NSButton(title: "屏幕录制设置", target: self, action: #selector(openScreenRecording)); screen.bezelStyle = .rounded
             let permissions = NSStackView(views: [accessibility, screen]); permissions.spacing = 12
@@ -77,36 +86,49 @@ final class MacControlCoordinator: NSObject {
     }
 
     private func startHost() {
+        runHost(restart: false)
+    }
+
+    private func runHost(restart: Bool) {
+        guard isEnabled, !hostBusy else { return }
         guard FileManager.default.fileExists(atPath: helper.path) else {
             information.stringValue = "缺少 Peekaboo 控制组件，请重新安装当前版本的 AnyLink.app。"; return
         }
-        // Prevent macOS App Nap from throttling Peekaboo below its 1.0s diagnostic handshake window.
-        let defaults = Process()
-        defaults.executableURL = URL(fileURLWithPath: "/usr/bin/defaults")
-        defaults.arguments = ["write", "boo.peekaboo.mac", "NSAppSleepDisabled", "-bool", "YES"]
-        try? defaults.run()
-        defaults.waitUntilExit()
-        let running = NSWorkspace.shared.runningApplications.contains {
-            $0.bundleURL?.standardizedFileURL == helper.standardizedFileURL || $0.bundleIdentifier == "boo.peekaboo.mac"
-        }
-        guard !running else { return }
-        let configuration = NSWorkspace.OpenConfiguration(); configuration.activates = false; configuration.hides = true
-        NSWorkspace.shared.openApplication(at: helper, configuration: configuration) { [weak self] _, error in
+        hostBusy = true
+        if restart { information.stringValue = "正在重新连接电脑控制组件…" }
+        let root = self.root
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let process = Process()
+            process.executableURL = root.appendingPathComponent("data/mac/runtime/node_modules/node/bin/node")
+            process.arguments = [root.appendingPathComponent("examples/mac-openclaw/control/host.mjs").path, restart ? "--restart" : "--ensure"]
+            let output = Pipe(); process.standardOutput = output; process.standardError = FileHandle.nullDevice
+            var problem: String?
+            do {
+                try process.run()
+                let data = output.fileHandleForReading.readDataToEndOfFile(); process.waitUntilExit()
+                let result = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+                if process.terminationStatus != 0 { problem = "无法启动电脑控制组件，请检查本机安装。" }
+                else if result?["reason"] as? String == "foreign_host" { problem = "另一个 Peekaboo 实例正在运行，请先检查并关闭冲突的控制组件。" }
+                else if result?["reason"] as? String == "shutdown_pending" { problem = "控制组件仍在退出，请稍后重新连接。" }
+            } catch { problem = "无法连接电脑控制组件，请检查本机安装。" }
+            let message = problem
             DispatchQueue.main.async {
-                if error != nil { self?.information.stringValue = "Peekaboo 尚未启动。请定位授权应用并手动打开，再检查权限。" }
+                self?.hostBusy = false
+                if let message { self?.information.stringValue = message }
                 else { self?.refreshStatus() }
             }
         }
     }
 
     @objc private func enableControl() { setEnabled(true); startHost(); refreshStatus() }
+    @objc private func reconnectControl() { runHost(restart: true) }
     @objc func stopControl() { setEnabled(false); information.stringValue = "电脑控制已停止。Agent 后续的界面操作会被拒绝。" }
     @objc private func locateHost() { NSWorkspace.shared.activateFileViewerSelecting([helper]) }
     @objc private func openAccessibility() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!) }
     @objc private func openScreenRecording() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!) }
 
     @objc private func refreshStatus() {
-        guard !busy else { return }; busy = true
+        guard !busy, !hostBusy else { return }; busy = true
         let root = self.root
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let process = Process()

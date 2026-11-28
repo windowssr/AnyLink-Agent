@@ -16,7 +16,8 @@ AnyLink.app ⇄ 本机 OpenClaw
 ```
 
 - `mac/control/index.mjs`：OpenClaw 工具注册、观察收据、串行执行和结果回传。
-- `mac/control/client.mjs`：固定 Bridge 连接、主机身份和版本核对、权限读取；工程根目录通过插件配置显式传入，避免 OpenClaw 缓存加载目录改变数据位置。不调用 Peekaboo 自己的模型或 `agent` 命令。
+- `examples/mac-openclaw/control/client.mjs`：连接入口；`connection.mjs` 负责实时权限请求、合并并发状态检查及有限恢复，`receipts.mjs` 核对签名回执，`runtime.mjs` 统一管理主机生命周期。工程根目录通过插件配置显式传入，避免 OpenClaw 缓存加载目录改变数据位置。不调用 Peekaboo 自己的模型或 `agent` 命令。
+- `examples/mac-openclaw/control/lock.c`、`coordination.mjs`：跨进程内核锁、停止开关复核和未确认输入保护。实际官方 CLI 持锁到退出，Node 调用方退出不会提前释放锁，也没有需要删除的陈旧 PID 锁。
 - `mac/control/policy.mjs`：准确目标、坐标、按键、文件路径和敏感界面限制。
 - `mac/desktop/MacControl.swift`：本机控制入口、显式启用、停止和系统权限入口。
 - `mac/install-control.mjs`、`versions.json`：下载固定官方发布、校验 SHA-256、验证 Developer ID 签名团队。
@@ -78,7 +79,13 @@ focus 使用已观察到的准确 app / window ID 聚焦，并检查聚焦结果
 
 开关在每次输入前重新读取；原生权限或固定主机不可用时拒绝，不回退到 Node、其他应用或本地执行器。权限状态明确属于固定 socket 及固定版本的官方 Peekaboo 主机。
 
-Peekaboo 4.9.10 的只读 `bridge status` 诊断握手固定为 1 秒，繁忙时可能短暂超时。产品仅对这一明确诊断超时最多探测 5 次，之后仍需通过固定 socket、版本、源提交和权限核对；信任失败、主机不匹配和任何输入动作都不自动重试。持续失败报告握手问题，不误导用户重新授权。依据：[固定版本诊断源码](https://github.com/openclaw/Peekaboo/blob/fa2f76ed24ea8bc76e0f000124c909e96db3e29d/Apps/CLI/Sources/PeekabooCLI/Commands/Core/BridgeCommand%2BDiagnostics.swift)。
+Peekaboo 4.9.10 的只读 `bridge status` 诊断握手固定为 1 秒，后台繁忙时会误判不可用。生产就绪检查已移除该诊断，改为通过固定 socket 执行正常的 `permissions status` RPC，10 秒执行预算与排队预算分开。每次检查都读取真实权限，不缓存权限授权结果。依据：[固定版本诊断源码](https://github.com/openclaw/Peekaboo/blob/fa2f76ed24ea8bc76e0f000124c909e96db3e29d/Apps/CLI/Sources/PeekabooCLI/Commands/Core/BridgeCommand%2BDiagnostics.swift)。
+
+运行前校验 CLI 的固定 SHA-256；原版 CLI 先认证实际对端、核对会话与操作回执，再导出权限回执。连接层另行验证 Ed25519 签名、请求 / 响应摘要、当前子进程 PID、客户端和主机 CDHash、会话与监听实例绑定，权限以签名响应为准。回执存于新建的 0700 临时目录，文件为 0600，检查后立即删除。不通过放宽签名要求或切换本地执行器解决超时。依据：[固定版本传输与回执校验源码](https://github.com/openclaw/Peekaboo/blob/fa2f76ed24ea8bc76e0f000124c909e96db3e29d/Core/PeekabooCore/Sources/PeekabooBridge/PeekabooBridgeClient%2BTransport.swift)。
+
+后台每 30 秒检查一次已启用组件是否存在；桌面窗口启动、唤醒与请求内恢复共用一个主机管理器。仅管理当前安装的已签名组件；检测到其他来源的 Peekaboo 时不会关闭它或再启动冲突实例。临时只读故障最多尝试 3 次，其中允许一次受两分钟冷却限制的安全重启；身份校验失败、权限缺失及输入操作均不自动重试。重启更换主机代次，旧观察随即失效。
+
+锁由内核随实际客户端退出释放，所有请求与生命周期变更跨进程串行。输入在持锁后复核控制开关的 inode 和内容摘要，停止或停止后重新启用均使原队列中的输入失效。输入结果未知时保留不含正文的保护记录，暂停对仍在运行的主机执行自动重启和重复实例清理。用户检查目标软件后，可通过本机“重新连接”明确清除此保护并恢复连接；不会重放任何输入。临时连接故障不会上升为长期设备能力边界。
 
 本机 OpenClaw 的 LaunchAgent 使用 `ProcessType=Interactive`。macOS 默认的 Standard 分类会限制作业及子进程的 CPU / I/O，曾复现独立 CLI 检查成功、后台 OpenClaw 检查持续超过 1 秒诊断预算；签名校验是采样中可见的耗时路径。更新服务定义后必须 bootout / bootstrap，不能仅重启旧的注册任务。握手失败状态会保留底层错误码、错误信息和固定 socket，便于区分超时与其他连接错误。
 
@@ -88,6 +95,8 @@ Peekaboo 4.9.10 的只读 `bridge status` 诊断握手固定为 1 秒，繁忙�
 - `runtime.json`、`vendor-*`：已校验的官方运行组件。
 - `captures`：私密的窗口截图缓存；最多保留最近 100 个生成的 JPEG 文件。
 - `journal`：动作去重与未知提交记录，不是云端任务队列。
+- `native`：按源码摘要和架构缓存的进程锁助手；构建桌面 App 时一并打包，源码安装缺少匹配助手时需 Xcode Command Line Tools。
+- `~/Library/Application Support/Peekaboo/anylink-control/`：跨进程锁和私密生命周期状态，只保存启动时间与输入是否确认等元数据。
 
 这些目录被 Git 和源码部署包排除。Peekaboo 也会维护自己的本机原生观察状态；本组件不删除其全局缓存或用户文件。
 
@@ -121,6 +130,10 @@ data/mac/runtime/node_modules/node/bin/node mac/control/agent-acceptance.mjs
 升级 profile 前在私密状态目录保存带时间戳的备份。桌面壳可回退到安装器保存的旧应用；回退前先停止电脑控制。云端更新沿用按 commit 构建、数据库备份和 current / previous 切换；此次没有新增数据库 schema。
 
 ## 验收记录
+
+2026-11-28 连接稳定性修复：44 项控制回归、39 项 Mac 连接 / 记忆 / Worker 回归及 13 项伴侣回归通过。控制回归覆盖签名与客户端固定身份、回执防重放、并发、调用方退出后持锁、客户端崩溃释放锁、停止后队列失效、插件缓存目录加载和主机代次失效。
+
+真实后台 OpenClaw 完成 16 次连续工具状态检查，全部就绪；包含两次在空闲时温和退出已认证的 Peekaboo，再由请求自动恢复，耗时分别约 7.5 秒和 7.3 秒。恢复后均只有一个组件实例，三项必要系统权限保持正常。稳定运行期间大多约 1.3～1.8 秒，首次后台检查约 6.3 秒。记录见本地 `artifacts/mac-control-reliability-result.json`；这不等于已经验证系统撤权、机器真实休眠或所有第三方软件的行为。
 
 当前已通过 16 项服务 / 记忆回归，其中包含 3 MiB 图像内容透传；14 项本机控制策略 / 路径 / 握手回归、Swift 编译、官方组件签名检查通过。真实模型已完成“本机 read 图片工具 → ywc → Flash”的图像识别。
 

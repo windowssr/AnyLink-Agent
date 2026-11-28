@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import {controlLockExecutable,controlLockManifest} from './control/native.mjs';
 
 if(process.platform!=='darwin')throw new Error('Build AnyLink.app on macOS with Xcode Command Line Tools.');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
@@ -36,6 +38,11 @@ if(!fs.existsSync(controlRuntime))throw new Error('Install the signed control co
 const control=JSON.parse(fs.readFileSync(controlRuntime,'utf8'));
 run('/usr/bin/codesign',['--verify','--deep','--strict',control.app]);
 const helpers=path.join(app,'Contents/Helpers');fs.mkdirSync(helpers,{recursive:true});
+const controlLock=controlLockExecutable();
+fs.copyFileSync(controlLock,path.join(helpers,'AnyLinkControlLock'));
+fs.chmodSync(path.join(helpers,'AnyLinkControlLock'),0o755);
+fs.copyFileSync(controlLockManifest(controlLock),path.join(resources,'AnyLinkControlLock.json'));
+fs.chmodSync(path.join(resources,'AnyLinkControlLock.json'),0o644);
 run('/usr/bin/ditto',[control.app,path.join(helpers,'Peekaboo.app')]);
 fs.copyFileSync(path.join(root,'examples/mac-openclaw/control/PEEKABOO-LICENSE'),path.join(resources,'PEEKABOO-LICENSE'));
 const render=path.join(output,'render-icon');
@@ -72,4 +79,6 @@ fs.writeFileSync(path.join(app,'Contents/Info.plist'),plist);
 run('/usr/bin/plutil',['-lint',path.join(app,'Contents/Info.plist')]);
 run('/usr/bin/codesign',['--force','--sign','-',app]);
 run('/usr/bin/codesign',['--verify','--deep','--strict',app]);
+const lockMetadata=JSON.parse(fs.readFileSync(path.join(resources,'AnyLinkControlLock.json'),'utf8'));
+if(createHash('sha256').update(fs.readFileSync(path.join(helpers,'AnyLinkControlLock'))).digest('hex')!==lockMetadata.sha256)throw new Error('Bundled control lock differs from its verified manifest.');
 console.log(`Built ${app} (${architecture}, desktop ${version.version}). No runtime credentials are bundled.`);

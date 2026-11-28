@@ -52,7 +52,7 @@ chmod 600 ~/Library/LaunchAgents/com.anylink.openclaw.plist
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.anylink.openclaw.plist
 ```
 
-生成的服务使用 `ProcessType=Interactive`，用于聊天、语音和电脑控制的即时请求，避免默认后台 CPU / I/O 限制拖慢 Peekaboo 的短时握手。已有安装更新 LaunchAgent 定义时，需要先用下文的“临时暂停”命令卸载服务，再重新执行本节；单独 `kickstart` 不会重新加载 plist 定义。
+生成的服务使用 `ProcessType=Interactive`，用于聊天、语音和电脑控制的即时请求，避免默认后台 CPU / I/O 限制拖慢控制组件。已有安装更新 LaunchAgent 定义时，需要先用下文的“临时暂停”命令卸载服务，再重新执行本节；单独 `kickstart` 不会重新加载 plist 定义。
 
 ### 5. 可选：安装桌面伴侣与语音组件
 ```bash
@@ -60,6 +60,10 @@ npm run desktop:control:install      # 可选：Mac 桌面控制工具
 npm run desktop:companion:configure  # 可选：配置大肥鱼人设与桌面伙伴
 npm run desktop:build                # 可选：构建 macOS 桌面端 App
 ```
+
+从源码安装控制组件需要 Xcode Command Line Tools；桌面 App 构建会附带进程锁助手，匹配源码版本时无需再次编译。Peekaboo 保留官方签名，控制状态通过实时权限请求和签名回执校验，不再依赖固定 1 秒超时的 `bridge status` 诊断。
+
+启用电脑控制后，后台每 30 秒检查组件是否仍在运行；请求遇到临时断连时，也会尝试重新连接。窗口应用和后台服务共用同一连接管理器，避免重复启动组件。组件重启后须重新观察目标窗口，旧点击和输入不会重放。如果上次输入结果未确认，自动重启会暂停；先检查目标软件，再点击“电脑控制”里的“重新连接”。macOS 撤销权限时仍需在系统设置中重新授权。详见[电脑控制实现说明](../../docs/implementation/07-mac-computer-control.md)。
 
 ---
 

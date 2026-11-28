@@ -4,11 +4,15 @@
   "release": "https://github.com/openclaw/Peekaboo/releases/tag/v4.9.10",
   "application": {
     "name": "Peekaboo-4.9.10.app.zip",
-    "sha256": "b64078157022720b31d20437a00f699a8082e8932cae65f1b75a2ae06f246f6c"
+    "sha256": "b64078157022720b31d20437a00f699a8082e8932cae65f1b75a2ae06f246f6c",
+    "codeSignatureHashes": {
+      "arm64": "e193c5ceba12de03d93837f10e4eaf14ec582322",
+      "x64": "56cb961183ee1e8fb70f708c251e9e5830cc6abd"
+    }
   },
   "cli": {
-    "arm64": {"name": "peekaboo-macos-arm64.tar.gz", "sha256": "ebd37b07edc9c6f7f526086ec762ce9f50efd508db713e1c0bf2b36f69714037"},
-    "x64": {"name": "peekaboo-macos-x86_64.tar.gz", "sha256": "284f1cc7528c39971f95f93e53a287d6663a3cfcbfd0f2d7a4da34f8a23187ef"}
+    "arm64": {"name": "peekaboo-macos-arm64.tar.gz", "sha256": "ebd37b07edc9c6f7f526086ec762ce9f50efd508db713e1c0bf2b36f69714037", "binarySha256": "f624708f3cf5e09c45bf38f661270681659a2c045ede2884dd00e3302a80ee30", "codeSignatureHash": "0687ed27fdb4e3f94bc97bb233fc95eb0faeca15"},
+    "x64": {"name": "peekaboo-macos-x86_64.tar.gz", "sha256": "284f1cc7528c39971f95f93e53a287d6663a3cfcbfd0f2d7a4da34f8a23187ef", "binarySha256": "0e4ac689ae12a0c69891c76cfc49cb18e5e40e8857b67d4bbfefcde07a5d4f74", "codeSignatureHash": "e3ba23dc2f0e743e45b59aa62f8047786ab8096d"}
   },
   "allowedTeams": ["FWJYW4S8P8", "Y5PE65HELJ"]
 }

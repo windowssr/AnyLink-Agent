@@ -6,6 +6,13 @@ import path from 'node:path';
 import {actionArguments,validateApp,workspaceDocument} from './policy.mjs';
 
 const observation=()=>({app:'com.apple.TextEdit',windowId:42,snapshotId:'real-frame',created:Date.now(),used:false,width:100,height:80,scaleX:2,scaleY:2,elements:new Set(['e1','e2'])});
+test('a restarted or unverified host cannot consume an observation from another host generation',()=>{
+  const receipt={...observation(),hostGeneration:'old-host'};
+  const input={action:'click',app:'com.apple.TextEdit',element_id:'e1'};
+  assert.throws(()=>actionArguments(input,receipt,{hostGeneration:'new-host'}),/CONTROL_HOST_RESTARTED_REOBSERVE/);
+  assert.throws(()=>actionArguments(input,receipt,{hostGeneration:null}),/CONTROL_HOST_RESTARTED_REOBSERVE/);
+  assert.ok(actionArguments(input,receipt,{hostGeneration:'old-host'}).includes('e1'));
+});
 test('input is pinned to the observed exact window and screenshot scale',()=>{
   const args=actionArguments({action:'click',app:'com.apple.TextEdit',x:20,y:30},observation());
   assert.ok(args.includes('42'));assert.ok(args.includes('real-frame'));assert.ok(args.includes('40,60'));assert.ok(!args.includes('--global'));

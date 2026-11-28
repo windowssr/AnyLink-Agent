@@ -13,8 +13,9 @@ export function workspaceDocument(workspace,relative){
   if(!file.startsWith(base+path.sep)||!fs.statSync(file).isFile())throw new Error('FILE_OUTSIDE_WORKSPACE');
   return file;
 }
-export function actionArguments(input,observation){
+export function actionArguments(input,observation,{hostGeneration}={}){
   if(!observation||observation.used||Date.now()-observation.created>45000)throw new Error('FRESH_OBSERVATION_REQUIRED');
+  if(hostGeneration!==undefined&&(!hostGeneration||observation.hostGeneration!==hostGeneration))throw new Error('CONTROL_HOST_RESTARTED_REOBSERVE');
   if(input.app!==observation.app)throw new Error('OBSERVATION_APP_MISMATCH');
   if(observation.protectedSurface)throw new Error('OWN_APPROVAL_SURFACE_REQUIRES_HUMAN');
   if(observation.focusedSecure&&['type','key'].includes(input.action))throw new Error('SECURE_FIELD_REQUIRES_HUMAN');

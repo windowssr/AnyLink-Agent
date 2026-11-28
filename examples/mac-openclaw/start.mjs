@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {spawn,execFileSync} from 'node:child_process';
 import {paths} from './configure.mjs';
-import {ensureControlHost} from './control/client.mjs';
+import {startControlSupervisor} from './control/runtime.mjs';
 const connection=JSON.parse(fs.readFileSync(paths.connection,'utf8'));
 const node=path.join(paths.runtime,'node_modules/node/bin/node'),cli=path.join(paths.runtime,'node_modules/openclaw/openclaw.mjs');
 const log=event=>process.stdout.write(JSON.stringify({event,time:new Date().toISOString()})+'\n');
@@ -21,8 +21,8 @@ function connect(){
   tunnel.on('error',retry);tunnel.on('exit',retry);
 }
 if(connection.ssh_host!==null)connect();
-// When the owner has enabled Mac computer control, disable App Nap for Peekaboo and silently launch it in the background.
-ensureControlHost(paths.root).then(res=>{if(res.attempted)log('peekaboo_control_host_started');}).catch(()=>{});
+// Keep only the configured signed control host alive while the owner enables it.
+const stopControlSupervisor=startControlSupervisor(paths.root,{log});
 const env={...process.env,PATH:path.dirname(node)+':'+(process.env.PATH??'/usr/bin:/bin'),OPENCLAW_STATE_DIR:paths.state,OPENCLAW_CONFIG_PATH:path.join(paths.state,'openclaw.json'),OPENCLAW_NO_RESPAWN:'1',NODE_COMPILE_CACHE:path.join(paths.state,'compile-cache'),ANYLINK_DEVICE_TOKEN:connection.token};
 // The native local Gateway stays alive while the cloud tunnel reconnects.
 // DeepSeek credentials never enter this process; OpenClaw owns the Agent loop.
@@ -40,7 +40,7 @@ function startWorker(){
 startWorker();
 
 // Keep the model connection available until the native Gateway has drained its owned work.
-const shutdown=()=>{if(stopping)return;stopping=true;clearTimeout(reconnect);clearTimeout(workerReconnect);worker?.kill('SIGTERM');gateway.kill('SIGTERM');};
+const shutdown=()=>{if(stopping)return;stopping=true;stopControlSupervisor();clearTimeout(reconnect);clearTimeout(workerReconnect);worker?.kill('SIGTERM');gateway.kill('SIGTERM');};
 process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);
 gateway.on('error',()=>{log('local_openclaw_start_failed');shutdown();process.exitCode=1;});
-await new Promise(resolve=>gateway.on('close',code=>{if(!stopping)process.exitCode=code??1;stopping=true;clearTimeout(reconnect);clearTimeout(workerReconnect);worker?.kill('SIGTERM');tunnel?.kill('SIGTERM');resolve();}));
+await new Promise(resolve=>gateway.on('close',code=>{if(!stopping)process.exitCode=code??1;stopping=true;stopControlSupervisor();clearTimeout(reconnect);clearTimeout(workerReconnect);worker?.kill('SIGTERM');tunnel?.kill('SIGTERM');resolve();}));
