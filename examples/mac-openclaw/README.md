@@ -2,6 +2,8 @@
 
 > 本目录属于 `examples/` 展示实例，与核心协议（`protocol/`）、云端中枢（`server/`）和 SDK（`sdk/`、`sdk-python/`、`mcp/`）完全隔离。
 
+Mac 桌面端 **0.9.3**（标签 `mac-v0.9.3`）包含 Peekaboo 连接稳定性修复。公开 Apple Silicon 安装包与 SHA-256：[GitHub 发行版](https://github.com/windowssr/AnyLink-Agent/releases/tag/mac-v0.9.3) · [Gitee 发行版](https://gitee.com/windowssr/anylink-agent/releases/tag/mac-v0.9.3)。需要 macOS 15+ 和已配置的本地运行目录；首次运行公开 App 时选择该目录。升级与安装说明见[Mac 0.9.3 发布说明](../../docs/open-source/release-mac-v0.9.3.md)。
+
 Mac 端以 **OpenClaw** 作为本地 Agent 执行引擎，通过 macOS 后台守护服务（LaunchAgent）常驻运行，实现：
 - **云端共享记忆**：每轮对话前自动调用 `POST /edge/v1/memory/assemble` 注入跨设备共享记忆、已学习的设备边界和近期动态；对话结束后异步上报 `POST /edge/v1/memory/ingest`。
 - **Protocol v3.2 并发 WebSocket Worker（`maxConcurrency=2`）**：通过 `/edge/v1/ws` 保持 `ws_online` 长连接、单调游标续传、Fencing Token 租约续期，收到手机或其他设备派发的跨设备指令时毫秒级唤醒本地 `remote` Agent 执行。

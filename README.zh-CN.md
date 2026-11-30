@@ -167,6 +167,7 @@ const done = await client.waitForTask(task.id);
 AnyLink 的核心价值是**中立、通用的个人 Agent 互联协议（Protocol v3）与云端中枢/SDK**。为了方便直接体验，仓库在 [`examples/`](examples/README.md) 目录下额外隔离提供了两款以深海蓝白鲸鱼娘「大肥鱼」为交互卖点的完整展示客户端（核心协议层与角色完全解耦，二次开发可完全不引入 `examples/`）：
 
 1. **电脑端（Mac + OpenClaw 后台常驻 Agent）** — 详见配置文档：[`examples/mac-openclaw/README.md`](examples/mac-openclaw/README.md)
+   - **Mac 桌面端 0.9.3（`mac-v0.9.3`）**：[GitHub 下载](https://github.com/windowssr/AnyLink-Agent/releases/tag/mac-v0.9.3) · [Gitee 下载](https://gitee.com/windowssr/anylink-agent/releases/tag/mac-v0.9.3)。包含 Peekaboo 就绪检查及自动恢复修复；公开安装包适用于 Apple Silicon、macOS 15+，使用已配置的本地项目与运行时。[发布与升级说明](docs/open-source/release-mac-v0.9.3.md)。
    - 基于 OpenClaw + Protocol v3.2 插件与并发 WebSocket Worker（`maxConcurrency=2`），支持直连公网 HTTPS（无需常驻 SSH 隧道），由 macOS LaunchAgent 后台常驻运行，支持云端记忆同步、`anylink_invoke` / `anylink_task_reply`、**跨设备双向大文件互传**（`anylink_file_send` / `file.deliver`，默认保存至 `~/Downloads/AnyLink/`）、默认白名单安全沙箱或 `--full-access` 全权限模式（启动时自动清理历史 `OUTSIDE_ROOT` 陈旧边界记忆）、Peekaboo 电脑操控（自动禁用 App Nap 并优先启动独立官方签名 `Peekaboo.app`，避免重编 `AnyLink.app` 导致录屏权限失效）、可选桌面 Live2D 桌宠与本地语音。
 2. **手机端（Android 原生独立 Agent）** — 详见配置文档：[`examples/android-native/README.md`](examples/android-native/README.md)
    - 手机本地运行完整对话循环与 SQLite 幂等账本，**不依赖 Mac 在线**；全新「深海玻璃陪伴」视觉设计：全屏无遮挡 Live2D 舞台（纯 ASCII 模型资产路径 + 无遮挡 WebView 渲染 +「保活」内实时引擎状态诊断与一键重载）+ 陪伴/阅读双视图切换 + **原生 Compose Markdown 渲染**（标题、加粗、行内/多行代码块、列表、引用、表格、可点链接）+ v3.2 高危审批/追问交互卡片 + 预设密码一键登录 + 后台保活与高优先级主动消息弹窗通知；
