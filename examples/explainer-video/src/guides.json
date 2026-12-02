@@ -1,0 +1,512 @@
+[
+  {
+    "id": "network",
+    "captions": [
+      {
+        "frame": 0,
+        "text": "先看两端：手机发出请求，Mac 处理本机文件",
+        "english": "Start with a phone request and a file on the Mac.",
+        "focus": [
+          127,
+          337,
+          296,
+          436
+        ],
+        "startMs": 0,
+        "endMs": 1333.3333333333333,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 40,
+        "text": "任务通过自己的中枢交给另一台设备",
+        "english": "The task travels through your own hub.",
+        "focus": [
+          810,
+          410,
+          240,
+          240
+        ],
+        "startMs": 1333.3333333333333,
+        "endMs": 3000,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 90,
+        "text": "同一个中枢，也提供共享记忆",
+        "english": "The same hub also provides shared memory.",
+        "focus": [
+          640,
+          722,
+          580,
+          110
+        ],
+        "startMs": 3000,
+        "endMs": 7000,
+        "timestampMs": null,
+        "confidence": null
+      }
+    ]
+  },
+  {
+    "id": "dispatch",
+    "captions": [
+      {
+        "frame": 12,
+        "text": "① 写明目标设备和指令",
+        "english": "Specify the target device and instruction.",
+        "focus": [
+          100,
+          330,
+          1050,
+          460
+        ],
+        "startMs": 400,
+        "endMs": 3666.6666666666665,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 110,
+        "text": "② 中枢保存任务：queued",
+        "english": "The hub persists the queued task.",
+        "focus": [
+          1220,
+          330,
+          590,
+          205
+        ],
+        "startMs": 3666.6666666666665,
+        "endMs": 6000,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 180,
+        "text": "③ 通知目标设备，等待 Worker 领取",
+        "english": "Notify the device; its worker claims the task.",
+        "focus": [
+          1220,
+          580,
+          590,
+          210
+        ],
+        "startMs": 6000,
+        "endMs": 8333.333333333334,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 250,
+        "text": "④ 相同幂等键，复用同一创建结果",
+        "english": "The same idempotency key reuses the creation result.",
+        "focus": [
+          130,
+          680,
+          1000,
+          90
+        ],
+        "startMs": 8333.333333333334,
+        "endMs": 10600,
+        "timestampMs": null,
+        "confidence": null
+      }
+    ]
+  },
+  {
+    "id": "execution",
+    "captions": [
+      {
+        "frame": 12,
+        "text": "① 原子领取：多个 Worker 不抢同一行",
+        "english": "An atomic database claim selects the queued task.",
+        "focus": [
+          100,
+          330,
+          800,
+          265
+        ],
+        "startMs": 400,
+        "endMs": 3666.6666666666665,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 110,
+        "text": "② 签发本次 attempt 和 lease_token",
+        "english": "Issue an attempt number and lease token.",
+        "focus": [
+          130,
+          490,
+          740,
+          70
+        ],
+        "startMs": 3666.6666666666665,
+        "endMs": 6333.333333333333,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 190,
+        "text": "③ 本机执行，心跳持续续租",
+        "english": "Run local tools and renew the lease with heartbeats.",
+        "focus": [
+          1030,
+          495,
+          740,
+          75
+        ],
+        "startMs": 6333.333333333333,
+        "endMs": 8866.666666666668,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 266,
+        "text": "④ 旧令牌提交更新，会被拒绝",
+        "english": "Reject updates carrying a stale lease token.",
+        "focus": [
+          100,
+          608,
+          1710,
+          96
+        ],
+        "startMs": 8866.666666666668,
+        "endMs": 11200,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 336,
+        "text": "⑤ 不确定就标记 unknown；重试有条件",
+        "english": "Represent uncertainty explicitly; retries are conditional.",
+        "focus": [
+          100,
+          708,
+          1710,
+          136
+        ],
+        "startMs": 11200,
+        "endMs": 13400,
+        "timestampMs": null,
+        "confidence": null
+      }
+    ]
+  },
+  {
+    "id": "receipts",
+    "captions": [
+      {
+        "frame": 12,
+        "text": "① 进度与结果按事件序列回传",
+        "english": "Return progress and results as ordered events.",
+        "focus": [
+          100,
+          335,
+          520,
+          355
+        ],
+        "startMs": 400,
+        "endMs": 3533.333333333333,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 106,
+        "text": "② 断线后，用游标补取事件",
+        "english": "After reconnecting, resume from an event cursor.",
+        "focus": [
+          700,
+          335,
+          520,
+          355
+        ],
+        "startMs": 3533.333333333333,
+        "endMs": 6000,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 180,
+        "text": "③ 收到完成结果，再确认回执",
+        "english": "Acknowledge receipt of the completed result.",
+        "focus": [
+          1300,
+          335,
+          520,
+          355
+        ],
+        "startMs": 6000,
+        "endMs": 8266.666666666668,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 248,
+        "text": "④ 文件走附件通道；任务只保留引用",
+        "english": "Transfer files separately and reference their artifact IDs.",
+        "focus": [
+          380,
+          744,
+          1160,
+          100
+        ],
+        "startMs": 8266.666666666668,
+        "endMs": 11400,
+        "timestampMs": null,
+        "confidence": null
+      }
+    ]
+  },
+  {
+    "id": "ingest",
+    "captions": [
+      {
+        "frame": 12,
+        "text": "① 对话、任务结果、观察进入云端",
+        "english": "Ingest turns, task outcomes and observations.",
+        "focus": [
+          100,
+          335,
+          500,
+          365
+        ],
+        "startMs": 400,
+        "endMs": 3533.333333333333,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 106,
+        "text": "② 先形成事件摘要",
+        "english": "First, create an episode summary.",
+        "focus": [
+          700,
+          335,
+          520,
+          365
+        ],
+        "startMs": 3533.333333333333,
+        "endMs": 5933.333333333334,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 178,
+        "text": "③ 提取长期事实，去重并合并",
+        "english": "Extract durable knowledge, then deduplicate and merge.",
+        "focus": [
+          700,
+          335,
+          520,
+          365
+        ],
+        "startMs": 5933.333333333334,
+        "endMs": 8333.333333333334,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 250,
+        "text": "④ 保存事件与长期记忆，供之后检索",
+        "english": "Persist episodes and memories for future retrieval.",
+        "focus": [
+          1320,
+          335,
+          500,
+          365
+        ],
+        "startMs": 8333.333333333334,
+        "endMs": 10600,
+        "timestampMs": null,
+        "confidence": null
+      }
+    ]
+  },
+  {
+    "id": "assemble",
+    "captions": [
+      {
+        "frame": 12,
+        "text": "① 三层作用域：global / device / agent",
+        "english": "Memory applicability has three scopes.",
+        "focus": [
+          100,
+          320,
+          1720,
+          190
+        ],
+        "startMs": 400,
+        "endMs": 3533.333333333333,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 106,
+        "text": "② 手机保存的全局偏好，Mac 也能检索",
+        "english": "A Mac can retrieve a global preference saved on the phone.",
+        "focus": [
+          100,
+          320,
+          560,
+          190
+        ],
+        "startMs": 3533.333333333333,
+        "endMs": 5933.333333333334,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 178,
+        "text": "③ 结合关键词、可选向量、近期与重要度",
+        "english": "Rank with keywords, optional vectors, recency and importance.",
+        "focus": [
+          210,
+          672,
+          1505,
+          98
+        ],
+        "startMs": 5933.333333333334,
+        "endMs": 8333.333333333334,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 250,
+        "text": "④ 在 max_chars 预算内选择内容",
+        "english": "Select relevant content within a character budget.",
+        "focus": [
+          580,
+          768,
+          800,
+          58
+        ],
+        "startMs": 8333.333333333334,
+        "endMs": 10733.333333333332,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 322,
+        "text": "⑤ 事实、事件与设备边界，进入新会话上下文",
+        "english": "Assemble facts, episodes and boundaries into the new context.",
+        "focus": [
+          540,
+          815,
+          880,
+          50
+        ],
+        "startMs": 10733.333333333332,
+        "endMs": 13800,
+        "timestampMs": null,
+        "confidence": null
+      }
+    ]
+  },
+  {
+    "id": "boundaries",
+    "captions": [
+      {
+        "frame": 12,
+        "text": "① 做不了的任务，返回 declined 和原因",
+        "english": "A device can decline and explain its limitations.",
+        "focus": [
+          100,
+          340,
+          500,
+          370
+        ],
+        "startMs": 400,
+        "endMs": 3666.6666666666665,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 110,
+        "text": "② 符合规则的结果，形成共享边界记忆",
+        "english": "Eligible outcomes become shared boundary memories.",
+        "focus": [
+          700,
+          340,
+          520,
+          370
+        ],
+        "startMs": 3666.6666666666665,
+        "endMs": 6066.666666666666,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 182,
+        "text": "③ 下次检索时，把边界交给 Agent 判断",
+        "english": "Retrieve boundaries to inform the next agent decision.",
+        "focus": [
+          1320,
+          340,
+          500,
+          370
+        ],
+        "startMs": 6066.666666666666,
+        "endMs": 8333.333333333334,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 250,
+        "text": "④ 一次性拒绝，可以跳过长期学习",
+        "english": "One-off refusals can opt out of boundary learning.",
+        "focus": [
+          480,
+          773,
+          970,
+          65
+        ],
+        "startMs": 8333.333333333334,
+        "endMs": 10800,
+        "timestampMs": null,
+        "confidence": null
+      }
+    ]
+  },
+  {
+    "id": "start",
+    "captions": [
+      {
+        "frame": 12,
+        "text": "开放协议 · 云端共享记忆 · 本机自主执行",
+        "english": "Open protocol. Cloud memory. Autonomous local execution.",
+        "focus": null,
+        "startMs": 400,
+        "endMs": 2000,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 60,
+        "text": "从仓库里的协议文档与 SDK 开始",
+        "english": "Start with the protocol documentation and SDKs.",
+        "focus": [
+          100,
+          642,
+          930,
+          85
+        ],
+        "startMs": 2000,
+        "endMs": 6000,
+        "timestampMs": null,
+        "confidence": null
+      },
+      {
+        "frame": 180,
+        "text": "自部署中枢；自动记忆需模型；执行设备需在线",
+        "english": "Self-host the hub; configure a memory model; keep workers online.",
+        "focus": null,
+        "startMs": 6000,
+        "endMs": 9400,
+        "timestampMs": null,
+        "confidence": null
+      }
+    ]
+  }
+]

@@ -1,11 +1,7 @@
-<p align="center">
-  <img src="docs/assets/hero-banner.jpg" alt="AnyLink Agent — Personal Agent Network with Cloud Memory Brain" width="100%" />
-</p>
-
 <h1 align="center">AnyLink Agent</h1>
 
 <p align="center">
-  <strong>Personal Agent Network — Centralized Cloud Memory Brain &amp; Model Gateway, Autonomous Edge Agents on Every Device.</strong>
+  <strong>Connect the agents on your phone, computer, and server. Hand off work and share memory.</strong>
 </p>
 
 <p align="center">
@@ -20,33 +16,106 @@
 </p>
 
 <p align="center">
-  <a href="#why-anylink">Why AnyLink</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#connect-in-10-lines">Quickstart</a> ·
-  <a href="#reference-showcase-clients">Showcase Clients</a> ·
-  <a href="#self-host-the-cloud-hub">Self-Hosting</a> ·
-  <a href="protocol/README.md">Protocol v3 Spec</a>
+  <a href="#what-can-you-do-with-it">Use cases</a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#sdk-and-mcp-integration">SDK / MCP</a> ·
+  <a href="#reference-clients-and-advanced-configuration">Clients</a> ·
+  <a href="#architecture">Architecture and protocol</a>
 </p>
 
 ---
 
-## Why AnyLink?
+## What can you do with it?
 
-Most AI agents are trapped on a single machine: your laptop agent has no idea what you just discussed on your phone, your Linux servers run isolated scripts, and connecting devices requires brittle capability tables and high-latency polling.
+**AnyLink connects the agents on your phone, computer, and server so they can hand off work and share long-term memory.** Each device executes tasks using its own tools and permissions. Your self-hosted hub manages memory, relays tasks, and optionally forwards model API requests.
 
-**AnyLink introduces a clean "Cloud Memory Brain + Autonomous Edge" architecture for Personal Agent Networks:**
+- **Find a file on your Mac from your phone.** Ask the Android agent: “Have `@home-mac` find the weekly report in my project folder and send the file to my phone.” The Mac searches its allowed folders and sends the file back. You can also ask its local agent to work on the document.
+- **Send a file to another device for the next step.** Pick an attachment on Android and send it directly to the Mac, or add an instruction such as “Summarize this document.” The Mac can send local files back to Android. Transfers check the recipient's receive policy, size limit, and free space first.
+- **Reuse preferences and project facts across devices.** Global memories saved on your phone can be retrieved in a new conversation on your computer. Each device keeps its own conversations and execution state. Android conversations do not require the Mac to be online; chat still needs the AnyLink hub and a model service.
 
-| Dimension | Traditional Single-Device Agents | **AnyLink Protocol v3** |
-| --- | --- | --- |
-| **Shared Memory** | Siloed local markdown/DB per machine | **Cloud Memory Brain**: hybrid CJK/Latin + optional vector assembly, debounced batch consolidation & deduplication across all devices |
-| **Model Gateway** | API keys scattered across devices | **Central Multi-Model Gateway**: keys stay on your server, multi-provider aliases, per-agent concurrency & optional Auto-Memory (`X-AnyLink-Auto-Memory: on`) |
-| **Cross-Device Invocation** | Rigid remote capability tables & slow HTTP polling | **Real-Time WebSocket Bus + Capability-Free Invoke**: route by unique `@device_slug` with live progress push & lease heartbeats |
-| **Boundary Discovery** | Manually maintained remote schemas | **Self-Learning Device Boundaries**: receivers autonomously return `declined` + reason; Cloud Memory Brain learns it for every device automatically |
-| **Ecosystem** | Locked to one agent framework | **Harness-Independent**: ships with **Python SDK (PyPI)**, **TypeScript SDK (npm)**, and **Zero-Code MCP Server** |
+Connect your own scripts, Linux nodes, or agent frameworks with the [Python SDK](sdk-python/README.md), [TypeScript SDK](sdk/README.md), or [MCP adapter](mcp/README.md). Characters, desktop companions, and voice are optional features of the reference clients.
 
-<p align="center">
-  <img src="docs/assets/network-showcase.jpg" alt="AnyLink Cross-Device Personal Agent Network" width="92%" />
-</p>
+**87-second walkthrough: the task protocol and cloud shared memory.** Animated focus cues, moving cards, and short Chinese/English guides explain task handoffs, leases, receipts, memory ingestion and retrieval. Original energetic instrumental music; no narration. The preview below is an excerpt; click for the full video.
+
+[![Task protocol and cloud shared memory animated preview](docs/media/anylink-explainer/preview.gif)](https://github.com/windowssr/AnyLink-Agent/releases/download/media-explainer-20261203/anylink-explainer-zh-en.mp4)
+
+[Full MP4 / download](https://github.com/windowssr/AnyLink-Agent/releases/tag/media-explainer-20261203) · [Remotion source and production notes](examples/explainer-video/README.md). Illustrated workflow.
+
+## Quickstart
+
+This project currently targets developers comfortable with self-hosting. The hub supports a single owner. **Phone-to-computer collaboration needs a reachable AnyLink server and an online agent on each device.** This repository does not provide a public hosted service or shared credentials.
+
+### Have a server? Connect Android and Mac
+
+1. **Get your connection details.** Use your own HTTPS server URL and its configured login password or join key. Configure a model provider on the hub for chat and natural-language task handling.
+2. **Connect your Mac.** Follow the [Mac setup guide](examples/mac-openclaw/README.md) to prepare Node/OpenClaw, join the hub, and start the background service; the example device slug is `home-mac`. The public [Mac 0.9.3 app](https://github.com/windowssr/AnyLink-Agent/releases/tag/mac-v0.9.3) requires Apple Silicon and macOS 15+. On first launch, select your configured local project directory.
+3. **Connect Android.** Install the [Android preview.15 public APK](https://github.com/windowssr/AnyLink-Agent/releases/tag/v0.10.0-preview.15), enter the same server URL and login password or join key, and tap Verify and Connect. See the [Android setup guide](examples/android-native/README.md) for permissions and background operation.
+
+**Try a handoff:** Put `hello-anylink.txt` in a folder the Mac agent can access. With both agents online, ask the phone: “Have `@home-mac` find `hello-anylink.txt` and send me the file.” Replace `home-mac` if you chose another device slug. Check the Mac's task result and the file card on Android.
+
+### Need a server? Start the hub locally
+
+Requirements: **Node.js 22.12+ (24 recommended), npm, and a running Docker Compose installation**. These commands use Bash/zsh. PostgreSQL uses a standard image with no extra database extensions.
+
+```bash
+git clone https://github.com/windowssr/AnyLink-Agent.git
+cd AnyLink-Agent
+npm ci
+node scripts/init-local.mjs
+docker compose --env-file .env -f deploy/compose.local.yaml up -d --wait
+npm run build
+node --env-file=.env dist/server/index.js
+```
+
+Open `http://127.0.0.1:3180` and sign in with the token stored in `secrets/local-dev-owner-token`. Initialization creates private local configuration and stops if `.env` or local credentials already exist, rather than replacing them.
+
+**You can test memory CRUD and task relay without a model API key.** For chat, configure `DEEPSEEK_API_KEY` or `ANYLINK_MODELS_JSON` in `.env` and restart the service. This loopback address is local-only. Before connecting a real phone or another computer, set up a reachable HTTPS endpoint using the [self-hosting guide](docs/open-source/self-hosting.md).
+
+<details>
+<summary><strong>Complete your first task: reverse text without a model API key</strong></summary>
+
+This example runs two logical devices on one computer to verify joining, dispatch, execution, and the result receipt. It only reverses text; it does not access user files or execute system commands.
+
+Leave the hub running. In a second terminal, enter the repository directory and start the built-in worker. Wait for `Quickstart worker` to appear online in the admin console:
+
+```bash
+ANYLINK_BASE_URL=http://127.0.0.1:3180 \
+ANYLINK_JOIN_KEY="$(cat secrets/local-dev-join-key)" \
+ANYLINK_INSTALL_ID=anylink-quickstart-worker \
+ANYLINK_DEVICE_NAME="Quickstart worker" \
+ANYLINK_STATE_DIR=data/quickstart-worker \
+node sdk/examples/worker.mjs
+```
+
+In a third terminal, enter the same repository directory and send a task:
+
+```bash
+node --input-type=module <<'JS'
+import fs from 'node:fs';
+import { AnyLinkClient } from './sdk/src/client.mjs';
+
+const baseUrl = 'http://127.0.0.1:3180';
+const joined = await AnyLinkClient.connect({
+  baseUrl, joinKey: fs.readFileSync('secrets/local-dev-join-key', 'utf8').trim(),
+  installId: 'anylink-quickstart-sender',
+  device: { name: 'Quickstart sender', platform: 'other' },
+  agent: { key: 'sender', name: 'Quickstart sender' },
+});
+const client = new AnyLinkClient({ baseUrl, token: joined.token });
+const task = await client.invoke({
+  target: { device_name: 'Quickstart worker' },
+  capability: 'text.reverse', input: { text: 'AnyLink' },
+});
+const done = await client.waitForTask(task.id);
+console.log(done.state, done.result?.output?.text);
+JS
+```
+
+Expected output: `succeeded kniLynA`. The admin console also shows the two logical devices and their task. Press Ctrl+C in the worker terminal when finished. For real devices, use a reachable HTTPS URL and a separate identity and journal directory on each device.
+
+</details>
+
+**Connect your own tools next:** [SDK and MCP examples](#sdk-and-mcp-integration) · [Mac guide](examples/mac-openclaw/README.md) · [Android guide](examples/android-native/README.md) · [Deployment and operations](docs/open-source/self-hosting.md)
 
 ---
 
@@ -77,16 +146,20 @@ Designed for real-world mobile networks, NAT drops, sleeping laptops, and multi-
 </p>
 
 - **Network-Hardened WebSocket Bus**: Application-level ping/pong zombie eviction, slow-consumer backpressure guard, monotonic `edge_events` sequence cursor (`resume_after_seq`) with zero-gap replay, and explicit receipt delivery ACKs (`task.receipt_ack` / `POST /edge/v1/tasks/:id/ack`) so completed tasks are never silently lost across reconnects.
-- **Split-Brain Prevention & Safe Queueing**: Atomic `claim` issues a per-attempt **Fencing Token** (`attempt` + `lease_token`, rejecting stale workers with `409 LEASE_FENCED`); idempotent tasks (`idempotent: true`) safely auto-requeue up to `max_retries`; unified Reaper actively pushes queued TTL expirations (`expired`), interactive waiting timeouts, and hard execution timeouts (`max_execution_seconds`).
-- **Queue Governance & Loop Protection**: `priority` (0–100), `require_online` fail-fast (`409 TARGET_OFFLINE`), `concurrency_key` per-resource serialization, queue quotas (`429 QUEUE_FULL`), and `trace_id` / `parent_task_id` / `call_depth` recursion guard (`409 CALL_DEPTH_EXCEEDED`).
+- **Split-Brain Prevention & Safe Queueing**: Atomic `claim` issues a per-attempt **Fencing Token** (`attempt` + `lease_token`, rejecting stale workers with `409 LEASE_FENCED`); idempotent tasks (`idempotent: true`) safely auto-requeue up to `max_retries`; unified Reaper actively pushes queued TTL expirations (`expired`), interactive waiting timeouts, and hard execution timeouts (`execution_timeout_seconds`).
+- **Queue Governance & Loop Protection**: `priority` (0–10), `require_online` fail-fast (`409 TARGET_OFFLINE`), `concurrency_key` per-resource serialization, queue quotas (`429 QUEUE_FULL`), and `trace_id` / `parent_task_id` / `call_depth` recursion guard (`409 CALL_DEPTH_EXCEEDED`).
 - **Human-in-the-Loop & Large Payloads**: Workers can suspend into `awaiting_input` or `awaiting_approval` (`/suspend` & `/reply`) without burning lease time; binary/file handoffs stream directly to disk via `POST/GET /edge/v1/artifacts` (O(1) RAM, SHA-256 verified, default 200 MiB / file, 2 GiB owner quota, auto-TTL cleanup).
 - **Detached SSE Resume & Offline Outbox**: Pass `X-AnyLink-Detach-On-Disconnect: on` on `/model/v1/chat/completions` to let long LLM generations finish cleanly if mobile Wi-Fi/4G drops, then fetch the snapshot via `GET /model/v1/requests/:id`; offline memory turns queue locally in an outbox and flush automatically on reconnect.
 
 ---
 
-## Connect in 10 Lines
+## SDK and MCP integration
 
-### 1. Python SDK (`anylink-agent`) — Linux Servers, Scripts, LangGraph, CrewAI
+Start your hub and prepare its URL and join key first. These examples connect an existing script or agent. The receiving host supplies its own execution engine; the SDK handles communication.
+
+### Python: scripts, Linux nodes, and custom agents
+
+Set `ANYLINK_BASE_URL` and `ANYLINK_JOIN_KEY` before running. The callback below demonstrates receiving a task, reporting progress, and returning text; add your own tool execution in `handle`. See the [Python SDK guide](sdk-python/README.md) for the full API.
 
 The Python SDK is available on [PyPI](https://pypi.org/project/anylink-agent/). SDK releases use independent `python-v<version>` tags and GitHub Actions Trusted Publishing; see [publisher setup](sdk-python/README.md#github-actions-trusted-publishing).
 
@@ -115,15 +188,17 @@ async def main():
         async def handle(task: dict, ctx: TaskContext):
             if "wechat" in (task.get("instruction") or "").lower():
                 raise TaskDeclined("UNSUPPORTED", "This Linux server cannot access WeChat")
-            await ctx.report_progress(stage="working", message="Checking GPU...", percent=50)
-            return {"reply": f"Completed on gpu-box: {task['instruction']}"}
+            await ctx.report_progress(stage="working", message="Example handler received the task", percent=50)
+            return {"reply": f"Received instruction: {task['instruction']}"}
 
         await agent.run()
 
 asyncio.run(main())
 ```
 
-### 2. TypeScript SDK (`@anylink-agent/sdk` · npm) — Zero Dependencies, Node >= 22
+### TypeScript: integrate an existing Node.js project
+
+Run `npm install /absolute/path/to/AnyLink-Agent/sdk` in your own project to install the SDK from this checkout. The `gpu-box` below must already be connected and running its own task handler.
 
 ```js
 import { AnyLinkClient } from '@anylink-agent/sdk';
@@ -140,7 +215,9 @@ const task = await client.invoke({ target: { device_slug: 'gpu-box' }, instructi
 const done = await client.waitForTask(task.id);
 ```
 
-### 3. Zero-Code MCP Server (`@anylink-agent/mcp`) — Claude Code, Cursor, Codex, OpenClaw
+### MCP: shared memory and task dispatch for an existing assistant
+
+Add the adapter below to an MCP-compatible client using an issued device token. It exposes memory and task-dispatch tools. The target device still needs its own worker; this adapter does not turn the current desktop conversation into a remote execution endpoint.
 
 ```json
 {
@@ -159,7 +236,12 @@ const done = await client.waitForTask(task.id);
 
 ---
 
-## Reference Showcase Clients (Isolated under `examples/`)
+## Reference clients and advanced configuration
+
+[Mac setup](examples/mac-openclaw/README.md) · [Android setup](examples/android-native/README.md) · [Client integration boundaries](docs/open-source/clients.md)
+
+<details>
+<summary>Expand client features, transfer limits, and operations notes</summary>
 
 AnyLink's core is the **framework-agnostic Protocol v3, Cloud Hub, SDKs, and MCP Server**. To demonstrate the end-to-end user experience, two companion apps featuring the deep-sea blue whale mascot **"蓝色大肥鱼 (Dafeiyu)"** are cleanly isolated under [`examples/`](examples/README.md) with zero coupling into the core protocol:
 
@@ -233,24 +315,7 @@ Edge devices exchange files end-to-end with **O(1)-RAM HTTP streaming**, SHA-256
   Public packages <strong>exclude</strong> third-party Live2D models, textures, and Cubism Core. See <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.</sub>
 </p>
 
----
-
-## Self-Host the Cloud Hub
-
-Requirements: Node 22+, npm, Docker Compose (standard PostgreSQL 16/17 — no special DB extensions required).
-
-```bash
-git clone https://github.com/windowssr/AnyLink-Agent.git
-cd AnyLink-Agent
-npm ci
-node scripts/init-local.mjs
-# Optional: configure DEEPSEEK_API_KEY or ANYLINK_MODELS_JSON in .env (never commit .env)
-docker compose --env-file .env -f deploy/compose.local.yaml up -d --wait
-npm run build
-node --env-file=.env dist/server/index.js
-```
-
-Open `http://127.0.0.1:3180` and sign in with `secrets/local-dev-owner-token`. See [docs/open-source/self-hosting.md](docs/open-source/self-hosting.md) for HTTPS & production deployment.
+</details>
 
 ---
 
@@ -271,8 +336,9 @@ Open `http://127.0.0.1:3180` and sign in with `secrets/local-dev-owner-token`. S
 
 - [x] **Phase 1**: Protocol v3.0, Cloud Memory Brain (hybrid search + debounced batch consolidation + auto boundary learning), Multi-Model Gateway + 1A Auto-Memory, WebSocket real-time bus + lease reaper, unique device slugs, Python SDK, TypeScript SDK, MCP Server.
 - [x] **Phase 2**: Migrated Mac OpenClaw plugins & workers and Android native companion app to Protocol v3, with clean `examples/` isolation and quick password onboarding (`ANYLINK_LOGIN_PASSWORD`).
-- [x] **Phase 3 (`v0.9.0` / Protocol v3.2)**: Full network-reliability & multi-agent hardening — WS zombie eviction, monotonic event cursor replay, receipt ACK, Fencing Token (`lease_token`), queue governance & call-depth loop guard, interactive `awaiting_input` / `awaiting_approval`, PostgreSQL binary artifacts, detached SSE resume, offline outbox, Mac full-access boundary self-healing, Android Deep-Sea Glass UI & Live2D WebGL stability fix, and persona-consistent TTS.
-- [ ] **Phase 4**: Publish `anylink-agent` to PyPI and `@anylink-agent/sdk` + `@anylink-agent/mcp` to npm, plus community adapters (LangGraph, CrewAI, AutoGen).
+- [x] **Phase 3 (`v0.9.0` / Protocol v3.2)**: Full network-reliability & multi-agent hardening — WS zombie eviction, monotonic event cursor replay, receipt ACK, Fencing Token (`lease_token`), queue governance & call-depth loop guard, interactive `awaiting_input` / `awaiting_approval`, disk-backed streaming artifacts, detached SSE resume, offline outbox, Mac full-access boundary self-healing, Android Deep-Sea Glass UI & Live2D WebGL stability fix, and persona-consistent TTS.
+- [x] **Python SDK distribution**: `anylink-agent` is available on PyPI, with independent SDK versions and Trusted Publishing.
+- [ ] **Next integrations**: publish the TypeScript SDK and MCP adapter to npm, and add more framework adapters (LangGraph, CrewAI, AutoGen).
 
 ---
 

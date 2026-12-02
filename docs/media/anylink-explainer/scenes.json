@@ -1,0 +1,177 @@
+{
+  "title": "AnyLink Agent — 协议实现与云端共享记忆",
+  "status": "approved-and-implemented",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "transitionFrames": 12,
+  "scenes": [
+    {
+      "id": "network",
+      "title": "设备自治，协议连接",
+      "subtitle": "Autonomous agents. A shared protocol.",
+      "durationFrames": 222,
+      "labels": [
+        "Android Agent",
+        "AnyLink Hub",
+        "Mac · OpenClaw",
+        "任务协议 + 云端记忆"
+      ],
+      "sources": [
+        "server/link.ts",
+        "server/memory-brain.ts",
+        "protocol/README.zh-CN.md"
+      ],
+      "explanation": "让设备上的 Agent 交接任务，共享记忆。底层靠的是 AnyLink 协议。",
+      "explanationEnglish": "Agents on your devices hand off tasks and share memory through the AnyLink protocol."
+    },
+    {
+      "id": "dispatch",
+      "title": "创建一次，路由到目标设备",
+      "subtitle": "Create a task. Route it to the right device.",
+      "durationFrames": 330,
+      "labels": [
+        "POST /edge/v1/tasks",
+        "target.device_slug",
+        "instruction",
+        "Idempotency-Key",
+        "queued"
+      ],
+      "sources": [
+        "server/link.ts",
+        "server/db.ts",
+        "server/ws-hub.ts"
+      ],
+      "explanation": "手机先创建任务，指定目标设备和指令。中枢保存任务并通知对方，同一个幂等键可以避免重复创建。",
+      "explanationEnglish": "The phone creates a task for a target device. The hub stores and announces it; an idempotency key prevents duplicate creation."
+    },
+    {
+      "id": "execution",
+      "title": "原子领取，本机执行",
+      "subtitle": "Atomic claims. Leases. Local execution.",
+      "durationFrames": 414,
+      "labels": [
+        "queued → running",
+        "FOR UPDATE · SKIP LOCKED",
+        "attempt + lease_token",
+        "heartbeat",
+        "unknown",
+        "幂等且允许重试的任务，才可自动重排"
+      ],
+      "sources": [
+        "server/link.ts",
+        "sdk/src/worker.mjs"
+      ],
+      "explanation": "目标设备原子领取任务，获得本次租约，再用本机工具执行。心跳续租，租约令牌拦截旧执行者；不确定的执行结果会被明确标记。",
+      "explanationEnglish": "The worker claims a lease and runs local tools. Heartbeats renew it; a matching lease token fences out stale workers. Uncertain outcomes are explicit."
+    },
+    {
+      "id": "receipts",
+      "title": "事件可续接，结果有回执",
+      "subtitle": "Resume events. Acknowledge results.",
+      "durationFrames": 354,
+      "labels": [
+        "task.progress",
+        "task.completed",
+        "resume_after_seq",
+        "task.receipt_ack",
+        "artifact_id",
+        "HTTP + WebSocket"
+      ],
+      "sources": [
+        "server/ws-hub.ts",
+        "server/link.ts",
+        "server/artifacts.ts"
+      ],
+      "explanation": "进度和结果通过事件回传，断线后按游标补取，完成回执需要确认。文件单独上传，任务里只传附件引用。",
+      "explanationEnglish": "Progress and results travel as events. Reconnect from a cursor and acknowledge completion. Files use a separate artifact transfer."
+    },
+    {
+      "id": "ingest",
+      "title": "云端把经历整理成记忆",
+      "subtitle": "Turn device events into durable knowledge.",
+      "durationFrames": 330,
+      "labels": [
+        "POST /edge/v1/memory/ingest",
+        "对话 / 任务结果 / 观察",
+        "事件摘要",
+        "提取 · 去重 · 合并",
+        "PostgreSQL",
+        "自动提取长期事实需要配置模型"
+      ],
+      "sources": [
+        "server/memory-brain.ts",
+        "server/store.ts",
+        "server/app.ts"
+      ],
+      "explanation": "对话和任务结果，也可以上报到云端记忆。云端整理事件摘要，提取长期事实和偏好，去重合并后保存。",
+      "explanationEnglish": "Devices ingest conversation turns and task outcomes. The cloud summarizes episodes and consolidates durable facts and preferences."
+    },
+    {
+      "id": "assemble",
+      "title": "按作用域检索，按预算组装",
+      "subtitle": "Retrieve by scope. Assemble within a context budget.",
+      "durationFrames": 426,
+      "labels": [
+        "global / device / agent",
+        "周报用中文，结论放在前面",
+        "POST /edge/v1/memory/assemble",
+        "关键词 + 可选向量 + 近期 + 重要度",
+        "max_chars → summary_text",
+        "各设备会话保持独立"
+      ],
+      "sources": [
+        "server/memory-brain.ts",
+        "server/store.ts",
+        "server/model-proxy.ts"
+      ],
+      "explanation": "记忆分为全局、设备和 Agent 三层。手机保存的全局偏好，Mac 的新会话可以按需取回，再和相关事件、设备边界一起组装成上下文。",
+      "explanationEnglish": "Global, device and agent scopes control applicability. A new Mac conversation can retrieve a global preference saved on the phone, with relevant episodes and boundaries."
+    },
+    {
+      "id": "boundaries",
+      "title": "把设备边界带给下一次任务",
+      "subtitle": "Let future requests learn from device boundaries.",
+      "durationFrames": 336,
+      "labels": [
+        "declined + reason",
+        "kind: boundary",
+        "scope: global",
+        "assemble → 下一次上下文",
+        "learn_boundary: false 可跳过一次性拒绝"
+      ],
+      "sources": [
+        "server/link.ts",
+        "server/memory-brain.ts"
+      ],
+      "explanation": "目标设备做不了的任务，可以返回拒绝和原因。符合规则的结果会形成边界记忆，帮助下一次派发做判断。",
+      "explanationEnglish": "A device can decline and explain why. Eligible outcomes become shared boundary memories that inform future task decisions."
+    },
+    {
+      "id": "start",
+      "title": "AnyLink Agent",
+      "subtitle": "Open protocol. Cloud memory. Local execution.",
+      "durationFrames": 294,
+      "labels": [
+        "github.com/windowssr/AnyLink-Agent",
+        "Protocol v3.2 · OpenAPI",
+        "Python / TypeScript / MCP",
+        "自部署中枢 · 自动记忆需模型 · 执行设备需在线"
+      ],
+      "sources": [
+        "protocol/openapi.json",
+        "sdk/README.md",
+        "sdk-python/README.md",
+        "mcp/README.md"
+      ],
+      "explanation": "AnyLink Agent。开放协议，共享记忆，本机执行。用 SDK 接入你自己的设备。",
+      "explanationEnglish": "AnyLink Agent. Open protocol, shared memory, local execution. Connect your own devices with the SDKs."
+    }
+  ],
+  "audio": {
+    "type": "instrumental",
+    "bpm": 132,
+    "narration": false
+  },
+  "format": "Animated visual guidance, Chinese and English labels; instrumental BGM only"
+}
